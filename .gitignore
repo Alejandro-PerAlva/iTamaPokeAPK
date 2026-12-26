@@ -1,0 +1,20 @@
+# Herramientas y cachés locales
+.tools/
+.cache/
+.venv/
+
+# Artefactos intermedios de Android / Gradle
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+
+# Assets pesados generados (se empaquetan dentro de dist/iTamaPoke-Android.apk)
+web/mons/
+android/app/src/main/assets/web/mons/
+android/app/src/main/assets/web/tp_core.wasm
+android/app/src/main/assets/web/tp_core.js
+
+# SÍ se incluye dist/iTamaPoke-Android.apk
+!dist/
+!dist/iTamaPoke-Android.apk

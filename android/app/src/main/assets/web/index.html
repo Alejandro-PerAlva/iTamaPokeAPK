@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>iTamaPoke</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d111a">
+<meta name="tp-build" content="android-1.0.0">
+<style>
+  :root {
+    --bg: #0d111a;
+    --surface: #151b29;
+    --surface-2: #1c2436;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #eef3ff;
+    --muted: #8b97b0;
+    --accent: #52d17a;
+    --danger: #e86b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .shell {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+    background: radial-gradient(circle at 50% 25%, #162033 0%, #0d111a 68%);
+  }
+  /* Compact header */
+  .topbar {
+    width: 100%;
+    max-width: 466px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    flex: 0 0 auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(82, 209, 122, 0.65);
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--text);
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+  }
+  .icon-btn:active { background: var(--surface-2); transform: scale(0.96); }
+
+  /* Main canvas bezel */
+  .viewport-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 6px 0;
+  }
+  .bezel {
+    padding: 8px;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #1d2638, #111622);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas#tp {
+    display: block;
+    touch-action: none;
+    image-rendering: pixelated;
+    width: min(calc(100vw - 44px), calc(100dvh - 185px), 466px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 20px;
+    background: #10131a;
+  }
+
+  /* Bottom ergonomic thumb dock */
+  .dock {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 466px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .dock-btn {
+    height: 54px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .dock-btn .ico { font-size: 17px; line-height: 1; }
+  .dock-btn:active { background: var(--surface-2); transform: scale(0.96); }
+
+  /* Settings modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.78);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    padding: 18px 16px 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-list { display: flex; flex-direction: column; gap: 9px; }
+  .modal-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .modal-btn:active { opacity: 0.85; }
+  .modal-btn.danger { color: var(--danger); border-color: rgba(232, 107, 107, 0.25); }
+  .pill { font-size: 12px; color: var(--muted); font-weight: 500; }
+  #saveInput, #status, #build { display: none; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-title">iTamaPoke</span>
+    </div>
+    <button id="btnAppMenu" class="icon-btn" type="button" aria-label="Ajustes">⚙</button>
+  </header>
+
+  <main class="viewport-wrap">
+    <div class="bezel">
+      <canvas id="tp" width="466" height="466"></canvas>
+    </div>
+  </main>
+
+  <nav class="dock" aria-label="Accesos rápidos">
+    <button id="dockCard" class="dock-btn" type="button"><span class="ico">📊</span><span>Ficha</span></button>
+    <button id="dockDex" class="dock-btn" type="button"><span class="ico">📖</span><span>Pokédex</span></button>
+    <button id="dockCare" class="dock-btn" type="button"><span class="ico">🍎</span><span>Cuidar</span></button>
+    <button id="dockOpts" class="dock-btn" type="button"><span class="ico">🎛</span><span>Juego</span></button>
+  </nav>
+</div>
+
+<div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span class="modal-title">Opciones de iTamaPoke</span>
+      <button id="btnCloseModal" class="icon-btn" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-list">
+      <button id="btnSoundToggle" class="modal-btn" type="button">
+        <span>Sonido y vibración</span>
+        <span id="soundModeBadge" class="pill">Sonido + Vib</span>
+      </button>
+      <button id="saveExport" class="modal-btn" type="button">
+        <span>Exportar partida</span>
+        <span class="pill">.tpsave</span>
+      </button>
+      <button id="saveImport" class="modal-btn" type="button">
+        <span>Importar partida</span>
+        <span class="pill">Cargar archivo</span>
+      </button>
+      <button id="gameReset" class="modal-btn danger" type="button">
+        <span>Reiniciar partida</span>
+        <span class="pill">Nuevo huevo</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<input id="saveInput" type="file" accept=".tpsave,.bin,application/octet-stream">
+<div id="status"></div>
+<div id="build"></div>
+
+<script>
+window.addEventListener("error", (e) => {
+  console.error("[tp] error:", e.message || e.error);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  console.error("[tp] rejection:", e.reason);
+});
+</script>
+<script src="tp_core.js"></script>
+<script src="sprites.js"></script>
+<script src="thumbs.js"></script>
+<script src="icons.js"></script>
+<script src="scene.js"></script>
+<script src="behaviour.js"></script>
+<script src="audio.js"></script>
+<script src="minigames.js"></script>
+<script src="dexentry.js"></script>
+<script src="cry.js"></script>
+<script src="dex.js"></script>
+<script src="battle.js"></script>
+<script src="card.js"></script>
+<script src="expedition.js"></script>
+<script src="ceremony.js"></script>
+<script src="main.js"></script>
+<script>
+(function () {
+  const tpCanvas = document.getElementById("tp");
+  tpCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  tpCanvas.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+  const modal = document.getElementById("appModal");
+  const badge = document.getElementById("soundModeBadge");
+  const SOUND_LABELS = ["Silencio", "Solo Vib", "Sonido + Vib"];
+
+  function refreshSoundBadge() {
+    if (window.TPAndroid && typeof window.TPAndroid.getSoundMode === "function") {
+      badge.textContent = SOUND_LABELS[window.TPAndroid.getSoundMode()] || "Sonido + Vib";
+    }
+  }
+
+  document.getElementById("btnAppMenu").addEventListener("click", () => {
+    refreshSoundBadge();
+    modal.classList.add("open");
+  });
+  document.getElementById("btnCloseModal").addEventListener("click", () => {
+    modal.classList.remove("open");
+  });
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.remove("open");
+  });
+  document.getElementById("btnSoundToggle").addEventListener("click", () => {
+    if (window.TPAndroid) window.TPAndroid.cycleSoundMode();
+    refreshSoundBadge();
+  });
+
+  document.getElementById("dockCard").addEventListener("click", () => {
+    if (window.TPAndroid) window.TPAndroid.openCard();
+  });
+  document.getElementById("dockDex").addEventListener("click", () => {
+    if (window.TPAndroid) window.TPAndroid.openDex();
+  });
+  document.getElementById("dockCare").addEventListener("click", () => {
+    if (window.TPAndroid) window.TPAndroid.openCare();
+  });
+  document.getElementById("dockOpts").addEventListener("click", () => {
+    if (window.TPAndroid) window.TPAndroid.openGameSettings();
+  });
+})();
+</script>
+</body>
+</html>
